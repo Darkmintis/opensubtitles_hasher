@@ -3,7 +3,7 @@ description: >-
   Compute OpenSubtitles hash from video files with minimal I/O. Includes a
   cross-platform file picker. Android supports SAF, MediaStore, and branded
   folder browser.
-version: 1.2.0
+version: 1.2.1
 license: MIT
 homepage: https://github.com/Darkmintis/opensubtitles_hasher
 repository: https://github.com/Darkmintis/opensubtitles_hasher
@@ -23,7 +23,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  file_picker: ^11.0.0
+  file_picker: ^11.0.3
 
 dev_dependencies:
   flutter_test:

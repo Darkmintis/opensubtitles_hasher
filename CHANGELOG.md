@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.2.1] - 2026-10-13
+
+### Changed
+
+- Raised `file_picker` constraint from `^11.0.0` to `^11.0.3` (latest 11.x).
+
 ## [1.2.0] - 2026-09-03
 
 ### Added
