@@ -10,5 +10,4 @@ pubspec.lock
 .DS_Store
 
 
-# Local-only notes, never published
 .local/
