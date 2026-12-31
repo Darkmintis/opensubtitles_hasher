@@ -2,6 +2,35 @@
 
 All notable changes to this project are documented in this file.
 
+## [1.3.0] - 2026-12-31
+
+### Breaking
+
+- Requires `file_picker` `^13.0.0`. An app that pins 11 or 12 has to upgrade it.
+- Requires Flutter 3.38 / Dart 3.10 or newer.
+
+### Fixed
+
+- Android `safFolder`: tapping a subfolder crashed the folder browser.
+- Android `mediaStore`: after a denied permission, the fallback picker skipped
+  the size and duration filters.
+- Android: recreating the activity during a pick returned "cancelled" and lost
+  the result.
+- File name parser: `The Matrix (1999)` kept no year, numeric titles such as
+  `1917` and `2001 A Space Odyssey` came out empty, and title words such as
+  `Web` in `Charlottes Web` were cut as release tags.
+
+### Changed
+
+- The folder browser stays in the open folder across rotation.
+- Desktop and iOS: `video/*` also offers `m2ts`, `mpg`, `mpeg` and `3gp`, and
+  still means all videos when listed with specific types. `video/mp2t` also
+  offers `m2ts`.
+- The parser handles `S01.E02`, `S01E01E02` and `Season 1 Episode 2`, and cuts
+  more release tags.
+- Android Gradle script supports AGP 9 built-in Kotlin.
+- The example app uses `material_ui`.
+
 ## [1.2.1] - 2026-10-13
 
 ### Changed

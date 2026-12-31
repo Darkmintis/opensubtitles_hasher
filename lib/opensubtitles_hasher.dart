@@ -1,4 +1,4 @@
-library opensubtitles_hasher;
+library;
 
 export 'src/opensubtitles_hasher.dart';
 export 'src/models.dart';

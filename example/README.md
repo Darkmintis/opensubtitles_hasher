@@ -1,6 +1,6 @@
 # Example
 
-Interactive demo for `opensubtitles_hasher`.
+Interactive demo for `opensubtitles_hasher`. Needs Flutter 3.47 or newer.
 
 ```bash
 cd example
@@ -11,7 +11,7 @@ flutter run
 
 **Android**
 
-- Toggle folder browser (on = folders with matching videos only)
+- Pick the picker mode: `systemDocuments`, `safFolder` or `mediaStore`
 - +/- for min duration and min size
 - Filter chips for video types
 - **Pick movie + hash** applies your filters

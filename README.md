@@ -3,13 +3,23 @@
 [![pub.dev](https://img.shields.io/pub/v/opensubtitles_hasher.svg)](https://pub.dev/packages/opensubtitles_hasher)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Fast OpenSubtitles hashing and movie picking for Flutter - all platforms, one API.
+Pick a video and get its OpenSubtitles hash in one call, on Android, iOS, macOS, Windows and Linux.
 
-- **Instant hash** - reads only **128 KB**, even for 50 GB files
-- **Built-in picker** - works on Android, iOS, macOS, Windows, and Linux
-- **Play-safe by default** - Android uses the system Documents UI (no `READ_MEDIA_VIDEO`)
-- **Optional branded browser** - SAF folder grant (`safFolder`) for custom video-only UI
-- **Zero-copy** - Android `content://` URI → native Kotlin hash (no full-file copy)
+- **Reads only 128 KB**, whatever the file size
+- **Built-in picker**, so you write no picker code
+- **Play-safe by default**: Android uses the system Documents UI (no `READ_MEDIA_VIDEO`)
+- **Optional video browser** on Android after a one-time folder grant
+- **No file copy on Android**: `content://` URIs are hashed in place by native Kotlin
+
+## Why this package
+
+| Package | What it is | Choose it when |
+|---------|------------|----------------|
+| `opensubtitles_hasher` | Hash, video picker, filename parser | A Flutter app has to let the user choose a video, especially on Android |
+| [`opensubtitles_hash`](https://pub.dev/packages/opensubtitles_hash) | Pure Dart hash | You already have the file and do not want a plugin or a picker |
+| [`opensubtitles_dart`](https://pub.dev/packages/opensubtitles_dart) | OpenSubtitles API client | You need to search or download subtitles. It can be used together with this package |
+
+This package does not call the OpenSubtitles API. It produces the values the API asks for.
 
 ---
 
@@ -17,31 +27,29 @@ Fast OpenSubtitles hashing and movie picking for Flutter - all platforms, one AP
 
 ```yaml
 dependencies:
-  opensubtitles_hasher: ^1.2.0
+  opensubtitles_hasher: ^1.3.0
 ```
 
-```bash
-flutter pub get
-```
+Requires Flutter 3.38 or newer.
 
 ---
 
-## Quick start
-
-### Pick and hash (any platform)
+## Quickstart
 
 ```dart
+import 'package:flutter/foundation.dart';
 import 'package:opensubtitles_hasher/opensubtitles_hasher.dart';
 
-final picked = await OpenSubtitlesHasher.pickAndHash();
-if (picked != null) {
-  print(picked.hash.hash);       // e.g. 8e245d9679d31e12
-  print(picked.hash.fileSize);   // bytes
-  print(picked.hash.toApiMap()); // {moviehash, moviebytesize} for the API
+/// Call this from a button's `onPressed`.
+Future<void> pickAndPrintHash() async {
+  final picked = await OpenSubtitlesHasher.pickAndHash();
+  if (picked == null) return; // user cancelled
+
+  debugPrint(picked.hash.hash); // 16 hex characters
+  debugPrint('${picked.hash.toApiMap()}'); // {moviehash, moviebytesize}
+  debugPrint('${picked.movie.searchTitle}'); // for a text search fallback
 }
 ```
-
-That's it. No `file_picker` code, no platform checks - the package handles everything.
 
 ### Just pick
 
@@ -56,8 +64,8 @@ final result = await OpenSubtitlesHasher.computeHashResult(movie.effectivePath);
 
 ```dart
 final result = await OpenSubtitlesHasher.computeHashResult('/path/to/movie.mkv');
-print(result.hash);
-print(result.toApiMap()); // ready for the OpenSubtitles API
+debugPrint(result.hash);
+debugPrint('${result.toApiMap()}');
 ```
 
 ---
@@ -70,9 +78,16 @@ print(result.toApiMap()); // ready for the OpenSubtitles API
 | iOS / macOS / Windows / Linux | System file dialog (video extensions) | Pure Dart |
 | Web | Not supported | Not supported |
 
-On other platforms the system file dialog filters by video extension. Size
-limits are checked immediately after selection. Duration limits cannot be
-checked because system file dialogs do not provide media duration metadata.
+On other platforms the system file dialog ([`file_picker`](https://pub.dev/packages/file_picker) 13)
+filters by video extension. Size limits are checked right after selection.
+Duration limits are not enforced there, because the dialog gives no duration.
+
+Setup on these platforms:
+
+- **macOS**: a sandboxed app needs the
+  `com.apple.security.files.user-selected.read-only` entitlement.
+- **Android**: nothing to add for the default mode. The library builds with
+  `compileSdk 36` and `minSdk 21`, with or without AGP 9 built-in Kotlin.
 
 ---
 
@@ -187,7 +202,7 @@ if (movie != null) {
 
 Always use `effectivePath` with `computeHashResult` - it picks `uri` on Android (zero-copy) or `path` elsewhere.
 
-`picked.searchTitle` is a cleaned title from the filename (`The.Matrix.1999.1080p.mkv` → `The Matrix`). Use it for an OpenSubtitles text search when the hash has no match. Episode files also expose `picked.parsedName.season` and `episode`.
+`movie.searchTitle` is a cleaned title from the filename (`The.Matrix.1999.1080p.mkv` → `The Matrix`). Use it for an OpenSubtitles text search when the hash has no match. `movie.parsedName` also gives `year`, and `season` and `episode` for `S01E02`, `1x02` and `Season 1 Episode 2` names. Parsing is a best effort: let the user edit the search text. On Android it needs the file name, so it returns null if the provider reports none.
 
 ---
 
@@ -200,7 +215,7 @@ Always use `effectivePath` with `computeHashResult` - it picks `uri` on Android 
 | `computeHashResult(pathOrUri)` | Hash + size + `toApiMap()` |
 | `computeHash(pathOrUri)` | Hash string only |
 | `computeHashSync(path)` | Synchronous Dart hash (filesystem paths only) |
-| `computeFileHash(file)` | Hash from a `File` object |
+| `computeFileHash(file)` | Hash string from a `File` object |
 | `isValidHash(hash)` | True if 16 lowercase hex chars |
 | `isContentUri(path)` | True if `content://` URI |
 | `parseFileName(name)` | Title, year, season, episode from a filename |
@@ -213,19 +228,20 @@ Always use `effectivePath` with `computeHashResult` - it picks `uri` on Android 
 
 ```dart
 try {
-  final picked = await OpenSubtitlesHasher.pickAndHash();
+  await OpenSubtitlesHasher.pickAndHash();
 } on MovieFilterException catch (e) {
-  // Picked file failed a size/duration filter
-  print(e.code);    // TOO_SMALL, TOO_SHORT, etc.
-  print(e.message);
-} on InvalidFileException {
-  // file is smaller than 64 KB - cannot hash
-} on PlatformException {
-  // native Android error
-} on UnsupportedError {
-  // web (not supported)
+  // The picked file failed a size or duration filter.
+  debugPrint('${e.code}: ${e.message}'); // TOO_SMALL, TOO_SHORT, ...
+} on InvalidFileException catch (e) {
+  debugPrint(e.message); // smaller than 64 KB, cannot be hashed
+} on FileSystemException catch (e) {
+  debugPrint(e.message); // missing or unreadable file (import dart:io)
+} on PlatformException catch (e) {
+  debugPrint('${e.code}: ${e.message}'); // picker error (import services.dart)
 }
 ```
+
+On the web, picking and hashing throw `UnsupportedError`.
 
 ---
 
@@ -244,12 +260,38 @@ Only **128 KB** is read regardless of file size. Files under 64 KB raise `Invali
 
 ---
 
+## Release and safety notes
+
+- The plugin declares no storage or media permission.
+- `mediaStore` mode needs permissions that Google Play restricts. Use
+  `systemDocuments` or `safFolder` for Play builds.
+- The hash identifies a file, it is not a security checksum.
+
+## Limitations
+
+- No web support.
+- Duration filters work on Android only.
+- The picker returns one file.
+- On iOS the system dialog may copy the video into the app's temporary
+  directory before returning it, which costs time and space for large files.
+- `safFolder` groups videos by the granted folder and its direct subfolders;
+  deeper videos appear under their first-level subfolder.
+
+## Possible future work
+
+- OpenSubtitles API search (by hash, then by title).
+
+---
+
 ## Try the example
 
 ```bash
 cd example
 flutter run
 ```
+
+The example uses `material_ui` and needs Flutter 3.47 or newer. The package
+itself does not depend on a Material library.
 
 On Android: pick a mode (`systemDocuments` / `safFolder` / `mediaStore`), step min duration / min size, pick video types, then tap **Pick movie + hash**.
 
