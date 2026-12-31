@@ -9,3 +9,6 @@ pubspec.lock
 .flutter-plugins-dependencies
 .DS_Store
 
+
+# Local-only notes, never published
+.local/
