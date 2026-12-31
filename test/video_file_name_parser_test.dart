@@ -44,6 +44,69 @@ void main() {
       expect(picked.parsedName.year, 2010);
     });
 
+    // name → title, year, season, episode
+    const releases = <String, (String, int?, int?, int?)>{
+      'The Matrix (1999).mkv': ('The Matrix', 1999, null, null),
+      'The Matrix [1999] [1080p].mkv': ('The Matrix', 1999, null, null),
+      '2001.A.Space.Odyssey.1968.mkv': (
+        '2001 A Space Odyssey',
+        1968,
+        null,
+        null,
+      ),
+      '1917.2019.1080p.mkv': ('1917', 2019, null, null),
+      '1917.mkv': ('1917', null, null, null),
+      '2012.2009.720p.BluRay.mkv': ('2012', 2009, null, null),
+      'Blade.Runner.2049.2017.1080p.mkv': (
+        'Blade Runner 2049',
+        2017,
+        null,
+        null,
+      ),
+      'Blade.Runner.2049.mkv': ('Blade Runner 2049', null, null, null),
+      'Charlottes Web.mkv': ('Charlottes Web', null, null, null),
+      'Charlottes.Web.2006.mkv': ('Charlottes Web', 2006, null, null),
+      'Charlottes.Web.1080p.WEB-DL.mkv': ('Charlottes Web', null, null, null),
+      'The.Cut.2014.mkv': ('The Cut', 2014, null, null),
+      'Aliens.Directors.Cut.1080p.mkv': ('Aliens', null, null, null),
+      'Movie.Extended.1080p.mkv': ('Movie', null, null, null),
+      'Dune.Part.Two.2024.2160p.WEB-DL.DDP5.1.Atmos.DV.HDR.H.265-FLUX.mkv': (
+        'Dune Part Two',
+        2024,
+        null,
+        null,
+      ),
+      'Spider-Man.No.Way.Home.2021.1080p.BluRay.x264.mkv': (
+        'Spider Man No Way Home',
+        2021,
+        null,
+        null,
+      ),
+      'Show.S01.E02.mkv': ('Show', null, 1, 2),
+      'The.Office.US.S02E01E02.mkv': ('The Office US', null, 2, 1),
+      'Some Show Season 1 Episode 3.mp4': ('Some Show', null, 1, 3),
+      'Doctor.Who.2005.S01E01.720p.mkv': ('Doctor Who', 2005, 1, 1),
+      '1923.S01E01.mkv': ('1923', null, 1, 1),
+      '[SubsPlease] Frieren - S01E01 (1080p) [ABCD1234].mkv': (
+        'Frieren',
+        null,
+        1,
+        1,
+      ),
+    };
+
+    for (final entry in releases.entries) {
+      test('parses ${entry.key}', () {
+        final parsed = VideoFileNameParser.parse(entry.key);
+        expect((
+          parsed.title,
+          parsed.year,
+          parsed.season,
+          parsed.episode,
+        ), entry.value);
+      });
+    }
+
     test('ignores content URIs without a display name', () {
       final parsed = VideoFileNameParser.parse('content://media/external/1');
       expect(parsed.hasTitle, isFalse);
