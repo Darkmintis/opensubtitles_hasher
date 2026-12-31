@@ -38,6 +38,10 @@ internal class MoviePicker(
     private var activityBinding: ActivityPluginBinding? = null
     private var pendingResult: MethodChannel.Result? = null
     private var pendingOptions: MoviePickerOptions = MoviePickerOptions()
+
+    /** Options of the pick in progress, after any fallback. */
+    internal val activeOptions: MoviePickerOptions
+        get() = pendingOptions
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private val activityResultListener =
@@ -55,6 +59,8 @@ internal class MoviePicker(
             } else {
                 // Host opted into mediaStore but user denied — fall back.
                 Log.w(TAG, "mediaStore permission denied; falling back to systemDocuments")
+                // The system picker cannot filter, so validate after picking.
+                pendingOptions = pendingOptions.copy(mode = PickerMode.SYSTEM_DOCUMENTS)
                 launchSystemDocumentsPicker()
             }
             true
@@ -68,10 +74,15 @@ internal class MoviePicker(
         binding.addRequestPermissionsResultListener(permissionListener)
     }
 
-    fun detachActivity() {
+    /**
+     * [forConfigChange] keeps the pick alive: the recreated activity delivers
+     * the result to the re-attached listeners.
+     */
+    fun detachActivity(forConfigChange: Boolean = false) {
         activityBinding?.removeActivityResultListener(activityResultListener)
         activityBinding?.removeRequestPermissionsResultListener(permissionListener)
         activityBinding = null
+        if (forConfigChange) return
         pendingResult?.success(null)
         pendingResult = null
     }

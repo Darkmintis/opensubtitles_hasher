@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.util.Size
 import android.provider.MediaStore
 import android.view.LayoutInflater
@@ -41,6 +42,7 @@ import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 private val MARQUEE_REQUEST_TAG = R.id.osh_marquee_request_tag
+private const val TAG = "OshMovieBrowser"
 
 /**
  * Folder browser: folders that contain matching videos → videos only.
@@ -69,6 +71,9 @@ class MovieBrowserActivity : AppCompatActivity() {
         private const val EXTRA_STATUS_BAR_COLOR_HEX = "statusBarColorHex"
         private const val EXTRA_ACCENT_COLOR_HEX = "accentColorHex"
         private const val EXTRA_TREE_URI = "treeUri"
+
+        private const val STATE_FOLDER_ID = "folderId"
+        private const val STATE_FOLDER_NAME = "folderName"
 
         internal fun createMediaStoreIntent(
             context: Context,
@@ -119,6 +124,7 @@ class MovieBrowserActivity : AppCompatActivity() {
     private val main = Handler(Looper.getMainLooper())
 
     private var showingFolders = true
+    private var openFolder: VideoFolder? = null
     private var toolbarBaseColor: Int? = null
     private var accentColor: Int = Color.parseColor("#0B6E4F")
 
@@ -152,7 +158,22 @@ class MovieBrowserActivity : AppCompatActivity() {
             },
         )
 
-        showFolders()
+        // Stay in the open folder across rotation.
+        val folderId = savedInstanceState?.getString(STATE_FOLDER_ID)
+        if (folderId == null) {
+            showFolders()
+        } else {
+            val name = savedInstanceState.getString(STATE_FOLDER_NAME).orEmpty()
+            showVideos(VideoFolder(folderId, name, 0))
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        openFolder?.let {
+            outState.putString(STATE_FOLDER_ID, it.id)
+            outState.putString(STATE_FOLDER_NAME, it.name)
+        }
     }
 
     private fun buildRepository(): VideoBrowserRepository {
@@ -295,13 +316,16 @@ class MovieBrowserActivity : AppCompatActivity() {
 
     private fun showFolders() {
         showingFolders = true
+        openFolder = null
         toolbar.title = getString(R.string.osh_folders_title)
         setLoading(true)
 
         io.execute {
             val folders = try {
                 repository.loadFolders(options)
-            } catch (_: SecurityException) {
+            } catch (e: Exception) {
+                // Revoked grants and faulty providers must not crash the app.
+                Log.w(TAG, "Could not list folders", e)
                 emptyList()
             }
             main.post {
@@ -322,13 +346,15 @@ class MovieBrowserActivity : AppCompatActivity() {
 
     private fun showVideos(folder: VideoFolder) {
         showingFolders = false
+        openFolder = folder
         toolbar.title = folder.name
         setLoading(true)
 
         io.execute {
             val videos = try {
                 repository.loadVideosInFolder(folder.id, options)
-            } catch (_: SecurityException) {
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not list videos", e)
                 emptyList()
             }
             main.post {

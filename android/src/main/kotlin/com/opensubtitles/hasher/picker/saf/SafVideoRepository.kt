@@ -10,6 +10,19 @@ import com.opensubtitles.hasher.picker.mediastore.VideoFolder
 import com.opensubtitles.hasher.picker.mediastore.VideoItem
 
 /**
+ * The folder shown as [folderId]: the tree root or one of its direct children.
+ *
+ * It must come from the tree itself. A document built with
+ * `DocumentFile.fromSingleUri` throws from `listFiles()`.
+ */
+internal fun findBrowsableFolder(root: DocumentFile, folderId: String): DocumentFile? {
+    if (root.uri.toString() == folderId) return root
+    return root.listFiles().firstOrNull {
+        it.uri.toString() == folderId && it.isDirectory
+    }
+}
+
+/**
  * Lists videos under a SAF tree URI ([DocumentFile]). Images and non-video
  * documents are skipped. Size/MIME filters run first; duration filters use
  * [MovieFilterValidator.readDurationMs] when configured.
@@ -61,23 +74,7 @@ internal class SafVideoRepository(
 
     private fun resolveFolder(folderId: String): DocumentFile? {
         val rootDir = root ?: return null
-        if (rootDir.uri.toString() == folderId) return rootDir
-
-        val fromSingle = DocumentFile.fromSingleUri(context, Uri.parse(folderId))
-        if (fromSingle != null && fromSingle.exists() && fromSingle.isDirectory) {
-            return fromSingle
-        }
-
-        return findDirectory(rootDir, folderId)
-    }
-
-    private fun findDirectory(dir: DocumentFile, folderId: String): DocumentFile? {
-        for (child in dir.listFiles()) {
-            if (!child.isDirectory) continue
-            if (child.uri.toString() == folderId) return child
-            findDirectory(child, folderId)?.let { return it }
-        }
-        return null
+        return findBrowsableFolder(rootDir, folderId)
     }
 
     private fun countMatchingVideos(

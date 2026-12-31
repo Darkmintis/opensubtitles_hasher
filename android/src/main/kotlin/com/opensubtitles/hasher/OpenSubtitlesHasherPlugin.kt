@@ -87,6 +87,6 @@ class OpenSubtitlesHasherPlugin : FlutterPlugin, MethodCallHandler, ActivityAwar
     }
 
     override fun onDetachedFromActivityForConfigChanges() {
-        moviePicker.detachActivity()
+        moviePicker.detachActivity(forConfigChange = true)
     }
 }
