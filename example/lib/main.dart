@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:opensubtitles_hasher/opensubtitles_hasher.dart';
 
@@ -236,20 +236,17 @@ class _DemoPageState extends State<DemoPage> {
                 : const Text('Compute hash'),
           ),
           const SizedBox(height: 28),
-          Text(
-            'Movie picker',
-            style: theme.textTheme.titleMedium,
-          ),
+          Text('Movie picker', style: theme.textTheme.titleMedium),
           const SizedBox(height: 4),
           Text(
             _isAndroid
                 ? 'systemDocuments: system file UI (Play-safe).\n'
-                    'safFolder: grant one folder, then branded video browser '
-                    '(Play-safe). Use ⋮ Change folder to pick again.\n'
-                    'mediaStore: whole-device browser (needs READ_MEDIA_VIDEO '
-                    'in the host app + runtime grant; not for Play).'
+                      'safFolder: grant one folder, then branded video browser '
+                      '(Play-safe). Use ⋮ Change folder to pick again.\n'
+                      'mediaStore: whole-device browser (needs READ_MEDIA_VIDEO '
+                      'in the host app + runtime grant; not for Play).'
                 : 'System file dialog filtered by video extension. '
-                    'Duration / size filters are Android-only.',
+                      'Duration / size filters are Android-only.',
             style: theme.textTheme.bodySmall,
           ),
           if (_isAndroid) ...[
@@ -270,8 +267,9 @@ class _DemoPageState extends State<DemoPage> {
             const SizedBox(height: 8),
             _StepperRow(
               label: 'Min duration',
-              valueLabel:
-                  _minDurationMinutes == 0 ? 'Off' : '$_minDurationMinutes min',
+              valueLabel: _minDurationMinutes == 0
+                  ? 'Off'
+                  : '$_minDurationMinutes min',
               onDecrement: () => _nudgeDuration(-15),
               onIncrement: () => _nudgeDuration(15),
             ),
@@ -319,10 +317,7 @@ class _DemoPageState extends State<DemoPage> {
           ],
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: TextStyle(color: theme.colorScheme.error),
-            ),
+            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
           ],
         ],
       ),
