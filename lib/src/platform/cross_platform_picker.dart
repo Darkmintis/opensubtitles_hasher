@@ -19,17 +19,13 @@ class CrossPlatformPicker {
   static Future<PickedMovie?> pickMovie(MoviePickerOptions options) async {
     final extensions = _extensionsFromMimeTypes(options.mimeTypes);
 
-    final result = await FilePicker.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowMultiple: false,
-      withData: false,
-      withReadStream: false,
       allowedExtensions: extensions,
     );
 
-    if (result == null) return null;
+    if (file == null) return null;
 
-    final file = result.files.single;
     final path = file.path;
     if (path == null || path.trim().isEmpty) return null;
 
@@ -52,43 +48,42 @@ class CrossPlatformPicker {
       );
     }
 
-    return PickedMovie(
-      path: path,
-      name: file.name,
-      size: size,
-    );
+    return PickedMovie(path: path, name: file.name, size: size);
   }
 
   /// Converts MIME types like `video/mp4`, `video/x-matroska`, `video/*`
   /// into file extensions for `file_picker`.
   static List<String> _extensionsFromMimeTypes(List<String> mimeTypes) {
-    // If only `video/*` (or wildcards), fall back to common video extensions.
+    const allVideo = [
+      'mp4', 'mkv', 'avi', 'mov', 'wmv', 'webm', 'm4v', 'ts', 'm2ts', //
+      'mpg', 'mpeg', '3gp', 'flv',
+    ];
+    // `video/*` anywhere in the list means every video type.
+    if (mimeTypes.any((m) => m.trim() == 'video/*')) return allVideo;
+
     final specific = mimeTypes
         .where((m) => m.trim().isNotEmpty && !m.trim().endsWith('/*'))
-        .map(_mimeToExtension)
-        .whereType<String>()
-        .map((e) => e.toLowerCase().trim())
-        .where((e) => e.isNotEmpty)
+        .expand(_mimeToExtensions)
         .toSet()
         .toList();
 
-    if (specific.isNotEmpty) return specific;
-
-    return ['mp4', 'mkv', 'avi', 'mov', 'wmv', 'webm', 'm4v', 'ts', 'flv'];
+    return specific.isEmpty ? allVideo : specific;
   }
 
-  static String? _mimeToExtension(String mime) {
+  static List<String> _mimeToExtensions(String mime) {
     const map = {
-      'video/mp4': 'mp4',
-      'video/x-matroska': 'mkv',
-      'video/avi': 'avi',
-      'video/x-msvideo': 'avi',
-      'video/quicktime': 'mov',
-      'video/x-ms-wmv': 'wmv',
-      'video/webm': 'webm',
-      'video/x-m4v': 'm4v',
-      'video/mp2t': 'ts',
-      'video/x-flv': 'flv',
+      'video/mp4': ['mp4'],
+      'video/x-matroska': ['mkv'],
+      'video/avi': ['avi'],
+      'video/x-msvideo': ['avi'],
+      'video/quicktime': ['mov'],
+      'video/x-ms-wmv': ['wmv'],
+      'video/webm': ['webm'],
+      'video/x-m4v': ['m4v'],
+      'video/mp2t': ['ts', 'm2ts'],
+      'video/mpeg': ['mpg', 'mpeg'],
+      'video/3gpp': ['3gp'],
+      'video/x-flv': ['flv'],
     };
     final normalized = mime.toLowerCase().trim();
     final mapped = map[normalized];
@@ -96,15 +91,17 @@ class CrossPlatformPicker {
 
     // Allow direct extension input too (e.g. "mkv", ".mp4").
     if (!normalized.contains('/')) {
-      return normalized.startsWith('.') ? normalized.substring(1) : normalized;
+      return [
+        normalized.startsWith('.') ? normalized.substring(1) : normalized,
+      ];
     }
 
     final parts = normalized.split('/');
-    if (parts.length != 2) return null;
+    if (parts.length != 2) return const [];
 
     final top = parts[0];
     var subtype = parts[1];
-    if (top != 'video' || subtype.isEmpty || subtype == '*') return null;
+    if (top != 'video' || subtype.isEmpty || subtype == '*') return const [];
 
     // Common vendor prefix format: x-foo -> foo
     if (subtype.startsWith('x-') && subtype.length > 2) {
@@ -117,6 +114,6 @@ class CrossPlatformPicker {
       subtype = subtype.substring(0, plus);
     }
 
-    return subtype.isEmpty ? null : subtype;
+    return subtype.isEmpty ? const [] : [subtype];
   }
 }

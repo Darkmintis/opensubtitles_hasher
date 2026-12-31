@@ -77,8 +77,9 @@ class HasherChannel {
         uri: uri,
         name: result['name'] as String?,
         size: _asInt(result['size']),
-        duration:
-            durationMs != null ? Duration(milliseconds: durationMs) : null,
+        duration: durationMs != null
+            ? Duration(milliseconds: durationMs)
+            : null,
       );
     } on PlatformException catch (e) {
       if (_isFilterError(e.code)) {

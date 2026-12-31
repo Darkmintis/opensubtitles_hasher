@@ -100,20 +100,20 @@ class MoviePickerOptions {
     this.toolbarOnColorHex,
     this.statusBarColorHex,
     this.accentColorHex,
-  })  : assert(
-          minSizeBytes == null || minSizeBytes >= 0,
-          'minSizeBytes must be >= 0',
-        ),
-        assert(
-          maxSizeBytes == null || maxSizeBytes >= 0,
-          'maxSizeBytes must be >= 0',
-        ),
-        assert(
-          minSizeBytes == null ||
-              maxSizeBytes == null ||
-              minSizeBytes <= maxSizeBytes,
-          'minSizeBytes must be <= maxSizeBytes',
-        );
+  }) : assert(
+         minSizeBytes == null || minSizeBytes >= 0,
+         'minSizeBytes must be >= 0',
+       ),
+       assert(
+         maxSizeBytes == null || maxSizeBytes >= 0,
+         'maxSizeBytes must be >= 0',
+       ),
+       assert(
+         minSizeBytes == null ||
+             maxSizeBytes == null ||
+             minSizeBytes <= maxSizeBytes,
+         'minSizeBytes must be <= maxSizeBytes',
+       );
 
   /// Package defaults: system Documents UI, `video/*`, no size/duration limits.
   static const defaults = MoviePickerOptions();
@@ -153,10 +153,12 @@ class MoviePickerOptions {
     return MoviePickerOptions(
       mode: mode ?? this.mode,
       mimeTypes: mimeTypes ?? this.mimeTypes,
-      minSizeBytes:
-          clearMinSizeBytes ? null : (minSizeBytes ?? this.minSizeBytes),
-      maxSizeBytes:
-          clearMaxSizeBytes ? null : (maxSizeBytes ?? this.maxSizeBytes),
+      minSizeBytes: clearMinSizeBytes
+          ? null
+          : (minSizeBytes ?? this.minSizeBytes),
+      maxSizeBytes: clearMaxSizeBytes
+          ? null
+          : (maxSizeBytes ?? this.maxSizeBytes),
       minDuration: clearMinDuration ? null : (minDuration ?? this.minDuration),
       maxDuration: clearMaxDuration ? null : (maxDuration ?? this.maxDuration),
       takePersistablePermission:
@@ -170,27 +172,28 @@ class MoviePickerOptions {
       statusBarColorHex: clearStatusBarColorHex
           ? null
           : (statusBarColorHex ?? this.statusBarColorHex),
-      accentColorHex:
-          clearAccentColorHex ? null : (accentColorHex ?? this.accentColorHex),
+      accentColorHex: clearAccentColorHex
+          ? null
+          : (accentColorHex ?? this.accentColorHex),
     );
   }
 
   /// Serializes options for the Android method channel.
   Map<String, Object?> toChannelMap() => {
-        'mode': switch (mode) {
-          MoviePickerMode.systemDocuments => 'systemDocuments',
-          MoviePickerMode.safFolder => 'safFolder',
-          MoviePickerMode.mediaStore => 'mediaStore',
-        },
-        'mimeTypes': mimeTypes,
-        'minSizeBytes': minSizeBytes,
-        'maxSizeBytes': maxSizeBytes,
-        'minDurationMs': minDuration?.inMilliseconds,
-        'maxDurationMs': maxDuration?.inMilliseconds,
-        'takePersistablePermission': takePersistablePermission,
-        'toolbarColorHex': toolbarColorHex,
-        'toolbarOnColorHex': toolbarOnColorHex,
-        'statusBarColorHex': statusBarColorHex,
-        'accentColorHex': accentColorHex,
-      };
+    'mode': switch (mode) {
+      MoviePickerMode.systemDocuments => 'systemDocuments',
+      MoviePickerMode.safFolder => 'safFolder',
+      MoviePickerMode.mediaStore => 'mediaStore',
+    },
+    'mimeTypes': mimeTypes,
+    'minSizeBytes': minSizeBytes,
+    'maxSizeBytes': maxSizeBytes,
+    'minDurationMs': minDuration?.inMilliseconds,
+    'maxDurationMs': maxDuration?.inMilliseconds,
+    'takePersistablePermission': takePersistablePermission,
+    'toolbarColorHex': toolbarColorHex,
+    'toolbarOnColorHex': toolbarOnColorHex,
+    'statusBarColorHex': statusBarColorHex,
+    'accentColorHex': accentColorHex,
+  };
 }

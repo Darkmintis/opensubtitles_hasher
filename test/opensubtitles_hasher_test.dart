@@ -1,23 +1,21 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
+import 'package:file_picker_platform_interface/file_picker_platform_interface.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:opensubtitles_hasher/opensubtitles_hasher.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const filePickerChannel =
-      MethodChannel('miguelruivo.flutter.plugins.filepicker');
-  TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-      .setMockMethodCallHandler(filePickerChannel, (call) async => null);
+  final picker = _FakeFilePicker();
+  FilePickerPlatform.instance = picker;
 
   group('OpenSubtitlesHasher', () {
     late Directory tempDir;
 
     setUp(() async {
       tempDir = await Directory.systemTemp.createTemp('oshash_test_');
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(filePickerChannel, (call) async => null);
+      picker.next = null;
     });
 
     tearDown(() async {
@@ -51,10 +49,7 @@ void main() {
     });
 
     test('isContentUri detects content URIs', () {
-      expect(
-        OpenSubtitlesHasher.isContentUri('content://media/1'),
-        isTrue,
-      );
+      expect(OpenSubtitlesHasher.isContentUri('content://media/1'), isTrue);
       expect(OpenSubtitlesHasher.isContentUri('/storage/movie.mkv'), isFalse);
     });
 
@@ -121,16 +116,18 @@ void main() {
         );
       });
 
-      test('throws InvalidFileException for files smaller than 64 KB',
-          () async {
-        final smallFile = File('${tempDir.path}/small.mp4');
-        await smallFile.writeAsBytes(List.filled(1024, 0));
+      test(
+        'throws InvalidFileException for files smaller than 64 KB',
+        () async {
+          final smallFile = File('${tempDir.path}/small.mp4');
+          await smallFile.writeAsBytes(List.filled(1024, 0));
 
-        expect(
-          () => OpenSubtitlesHasher.computeHash(smallFile.path),
-          throwsA(isA<InvalidFileException>()),
-        );
-      });
+          expect(
+            () => OpenSubtitlesHasher.computeHash(smallFile.path),
+            throwsA(isA<InvalidFileException>()),
+          );
+        },
+      );
 
       test('throws InvalidFileException for sync path under 64 KB', () {
         final smallFile = File('${tempDir.path}/small_sync.mp4');
@@ -148,13 +145,17 @@ void main() {
         expect(hash.length, equals(16));
       });
 
-      test('content URI on non-Android falls through to Dart filesystem read',
-          () async {
-        expect(
-          () => OpenSubtitlesHasher.computeHash('content://example/video.mp4'),
-          throwsA(isA<FileSystemException>()),
-        );
-      }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
+      test(
+        'content URI on non-Android falls through to Dart filesystem read',
+        () async {
+          expect(
+            () =>
+                OpenSubtitlesHasher.computeHash('content://example/video.mp4'),
+            throwsA(isA<FileSystemException>()),
+          );
+        },
+        skip: Platform.isAndroid ? 'Android uses native channel' : false,
+      );
     });
 
     group('pickMovie', () {
@@ -163,52 +164,30 @@ void main() {
         expect(picked, isNull);
       }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
 
-      test('pickAndHash returns null on non-Android when user cancels',
-          () async {
-        final picked = await OpenSubtitlesHasher.pickAndHash();
-        expect(picked, isNull);
-      }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
+      test(
+        'pickAndHash returns null on non-Android when user cancels',
+        () async {
+          final picked = await OpenSubtitlesHasher.pickAndHash();
+          expect(picked, isNull);
+        },
+        skip: Platform.isAndroid ? 'Android uses native channel' : false,
+      );
 
       test('returns the actual file size and maps AVI MIME aliases', () async {
         final file = await _createZeroFile(tempDir, sizeInKB: 128);
-        MethodCall? capturedCall;
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(filePickerChannel, (call) async {
-          capturedCall = call;
-          return [
-            {
-              'path': file.path,
-              'name': 'movie.avi',
-              'size': 1,
-              'bytes': null,
-            },
-          ];
-        });
+        picker.next = _FakeFile(file.path, 'movie.avi');
 
         final picked = await OpenSubtitlesHasher.pickMovie(
           options: const MoviePickerOptions(mimeTypes: ['video/avi']),
         );
 
         expect(picked?.size, 128 * 1024);
-        expect(
-          (capturedCall?.arguments as Map)['allowedExtensions'],
-          ['avi'],
-        );
+        expect(picker.allowedExtensions, ['avi']);
       }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
 
       test('rejects a picked file below the minimum size', () async {
         final file = await _createZeroFile(tempDir, sizeInKB: 64);
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(filePickerChannel, (call) async {
-          return [
-            {
-              'path': file.path,
-              'name': 'small.mp4',
-              'size': await file.length(),
-              'bytes': null,
-            },
-          ];
-        });
+        picker.next = _FakeFile(file.path, 'small.mp4');
 
         expect(
           () => OpenSubtitlesHasher.pickMovie(
@@ -217,24 +196,14 @@ void main() {
           throwsA(
             isA<MovieFilterException>()
                 .having((error) => error.code, 'code', 'TOO_SMALL')
-                .having((error) => error.uri, 'path', file.path),
+                .having((error) => error.uri, 'path', picker.next!.path),
           ),
         );
       }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
 
       test('rejects a picked file above the maximum size', () async {
         final file = await _createZeroFile(tempDir, sizeInKB: 128);
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(filePickerChannel, (call) async {
-          return [
-            {
-              'path': file.path,
-              'name': 'large.mp4',
-              'size': await file.length(),
-              'bytes': null,
-            },
-          ];
-        });
+        picker.next = _FakeFile(file.path, 'large.mp4');
 
         expect(
           () => OpenSubtitlesHasher.pickMovie(
@@ -243,7 +212,7 @@ void main() {
           throwsA(
             isA<MovieFilterException>()
                 .having((error) => error.code, 'code', 'TOO_LARGE')
-                .having((error) => error.uri, 'path', file.path),
+                .having((error) => error.uri, 'path', picker.next!.path),
           ),
         );
       }, skip: Platform.isAndroid ? 'Android uses native channel' : false);
@@ -461,15 +430,11 @@ Future<File> _createOshashReferenceFile(
   required int size,
   required String name,
 }) async {
-  final result = await Process.run(
-    Platform.isWindows ? 'python' : 'python3',
-    [
-      '-c',
-      'import random, sys; random.seed($seed); '
-          'sys.stdout.buffer.write(bytes(random.getrandbits(8) for _ in range($size)))',
-    ],
-    stdoutEncoding: null,
-  );
+  final result = await Process.run(Platform.isWindows ? 'python' : 'python3', [
+    '-c',
+    'import random, sys; random.seed($seed); '
+        'sys.stdout.buffer.write(bytes(random.getrandbits(8) for _ in range($size)))',
+  ], stdoutEncoding: null);
 
   if (result.exitCode != 0) {
     fail('Failed to generate oshash reference file: ${result.stderr}');
@@ -498,10 +463,7 @@ Future<File> _createTestFile(
   return file;
 }
 
-Future<File> _createZeroFile(
-  Directory dir, {
-  required int sizeInKB,
-}) async {
+Future<File> _createZeroFile(Directory dir, {required int sizeInKB}) async {
   final path = '${dir.path}/zero_${sizeInKB}kb.bin';
   final file = File(path);
   final size = sizeInKB * 1024;
@@ -521,4 +483,43 @@ Future<File> _createFilledFile(
 
   await file.writeAsBytes(List.filled(size, fillByte & 0xFF));
   return file;
+}
+
+/// Stands in for the system file dialog.
+class _FakeFilePicker extends FilePickerPlatform {
+  PlatformFile? next;
+  List<String>? allowedExtensions;
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async {
+    this.allowedExtensions = allowedExtensions;
+    return next;
+  }
+}
+
+final class _FakeFile extends PlatformFile {
+  _FakeFile(this._path, this.name);
+
+  final String _path;
+
+  @override
+  final String name;
+
+  @override
+  Uri get uri => Uri.file(_path);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

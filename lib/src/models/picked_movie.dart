@@ -24,16 +24,11 @@ class PickedMovie {
   final Duration? duration;
 
   /// Creates a picked movie result.
-  const PickedMovie({
-    this.uri,
-    this.path,
-    this.name,
-    this.size,
-    this.duration,
-  }) : assert(
-          uri != null || path != null,
-          'PickedMovie requires either a uri or a path',
-        );
+  const PickedMovie({this.uri, this.path, this.name, this.size, this.duration})
+    : assert(
+        uri != null || path != null,
+        'PickedMovie requires either a uri or a path',
+      );
 
   /// The value to pass to [OpenSubtitlesHasher.computeHashResult].
   /// Prefers [uri] (Android zero-copy) over [path].

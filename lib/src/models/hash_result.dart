@@ -18,9 +18,9 @@ class HashResult {
 
   /// OpenSubtitles API search params: `{moviehash, moviebytesize}`.
   Map<String, String> toApiMap() => {
-        'moviehash': hash,
-        'moviebytesize': fileSize.toString(),
-      };
+    'moviehash': hash,
+    'moviebytesize': fileSize.toString(),
+  };
 
   @override
   String toString() =>
