@@ -462,7 +462,7 @@ Future<File> _createOshashReferenceFile(
   required String name,
 }) async {
   final result = await Process.run(
-    'python3',
+    Platform.isWindows ? 'python' : 'python3',
     [
       '-c',
       'import random, sys; random.seed($seed); '
